@@ -1,0 +1,5 @@
+# 纯 Python 依赖（可直接 pip install -r requirements.txt）
+# 注意：numpy / onnxruntime 在 Termux 上请通过软件源安装（见 deployment.md）：
+#   pkg install -y tur-repo python-numpy python-onnxruntime
+flask>=3.0
+pillow>=10.0

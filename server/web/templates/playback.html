@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>录像回放 · {{ name }}</title>
+<style>
+  :root { --bg:#070b14; --panel:#0f1726; --line:#1e293b; --text:#e2e8f0; --muted:#7b8aa3; --cyan:#22d3ee; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100vh; color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(34,211,238,.10), transparent 60%),
+      var(--bg); }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 13px 22px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); background: rgba(8,13,24,.82);
+    backdrop-filter: blur(10px); font-size: 13px; position: sticky; top: 0; z-index: 5; }
+  .bar a.back { display: inline-flex; align-items: center; gap: 6px; color: var(--cyan);
+    text-decoration: none; padding: 6px 12px; border: 1px solid rgba(34,211,238,.35);
+    border-radius: 8px; background: rgba(34,211,238,.08); }
+  .bar a.back:hover { background: rgba(34,211,238,.16); }
+  .bar .title { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar .spacer { flex: 1; }
+  .bar a.dl { color: var(--muted); text-decoration: none; font-size: 12px;
+    padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .bar a.dl:hover { color: var(--text); border-color: #33455f; }
+  .stage { display: grid; place-items: center; padding: 22px 16px; }
+  .player { width: min(100%, 920px); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  video { width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 10px;
+    display: block; outline: none; }
+  .foot { max-width: 920px; margin: 0 auto 26px; padding: 0 6px; color: var(--muted);
+    font-size: 12px; text-align: center; }
+  @media (max-width: 520px) {
+    .bar { padding: 10px 14px; }
+    .stage { padding: 12px 10px; }
+    .player { padding: 6px; border-radius: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="back" href="/" target="_blank" rel="noopener">← 返回直播</a>
+  <span class="title">录像段 {{ name }}（H.264 MP4，可拖动进度条）</span>
+  <span class="spacer"></span>
+  <a class="dl" href="/playback/{{ name }}" download="{{ name }}">下载录像</a>
+</div>
+<div class="stage">
+  <div class="player">
+    <video src="/playback/{{ name }}" controls autoplay playsinline preload="metadata"></video>
+  </div>
+</div>
+<div class="foot">每段约 60 秒 · 按录制时真实节奏播放</div>
+</body>
+</html>

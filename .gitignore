@@ -1,0 +1,26 @@
+# ESP-IDF 构建产物
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
+**/__pycache__/
+*.pyc
+
+# Python 本地环境与日志
+.venv/
+venv/
+*.log
+server/cam.pid
+
+# 录像与运行状态（不入库）
+server/storage/
+
+# 模型权重（较大且遵循 Ultralytics AGPL-3.0，使用 models/download_model.sh 获取）
+server/models/*.onnx
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

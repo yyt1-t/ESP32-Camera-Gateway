@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef4fb">
+<title>视频监控 · ESP32-S3 摄像头</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">
+      <svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h6A2.5 2.5 0 0 1 14 7.5v9A2.5 2.5 0 0 1 11.5 19h-6A2.5 2.5 0 0 1 3 16.5z"/><path d="M14 10l5.5-2.8v9.6L14 14z"/></svg>
+    </span>
+    <div class="brand-text">
+      <h1>视频监控中心</h1>
+      <span class="sub">ESP32-S3 采集 · 手机网关分发</span>
+    </div>
+    <div class="badges">
+      <span class="badge">CAM-01</span>
+      <span class="badge">H.264 录像</span>
+      <span class="badge">YOLO 检测</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span class="state-pill" id="topState"><i class="dot"></i><span id="topStateText">连接中</span></span>
+  <span class="clock" id="clock">--:--:--</span>
+</header>
+
+<main class="wrap">
+  <!-- 左：视频主面板 -->
+  <section class="video-panel">
+    <div class="stage" id="stage">
+      <img id="screen" alt="实时画面">
+      <canvas id="overlay"></canvas>
+      <span class="corner c-tl"></span><span class="corner c-tr"></span>
+      <span class="corner c-bl"></span><span class="corner c-br"></span>
+      <div class="live" id="live"><span class="dot"></span><span class="cam">CAM-01</span><span class="tag">LIVE</span></div>
+      <div class="stamp" id="stamp">--</div>
+      <div class="meta" id="meta">--</div>
+      <div class="mask" id="mask"><div><div class="spin"></div><span id="maskText">正在连接视频流…</span></div></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnFull">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>全屏
+      </button>
+      <button class="btn" id="btnShot">
+        <svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.2"/></svg>截图
+      </button>
+      <button class="btn" id="btnClean" title="清屏：隐藏/显示画面上的角标、时间与检测框">
+        <svg viewBox="0 0 24 24" class="ic-off"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>
+        <svg viewBox="0 0 24 24" class="ic-on"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>清屏</span>
+      </button>
+      <button class="btn" id="btnReload">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>重新连接
+      </button>
+      <span class="hint">F 全屏 · S 截图 · C 清屏</span>
+    </div>
+  </section>
+
+  <!-- 右：状态 + 存储网关 -->
+  <aside class="side">
+    <div class="card status-card">
+      <div class="card-title"><h2>设备状态</h2><span class="pill-mini" id="sUp">--</span></div>
+      <div class="tiles">
+        <div class="tile"><span class="tk">实时帧率</span><span class="tv" id="sFps">--</span></div>
+        <div class="tile"><span class="tk">芯片温度</span><span class="tv" id="sTemp">--</span></div>
+        <div class="tile"><span class="tk">运行模式</span><span class="tv" id="sMode">--</span></div>
+        <div class="tile"><span class="tk">当前观看</span><span class="tv" id="sViews">--</span></div>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="k">设备心跳</span><span class="v" id="sHbeat">--</span></div>
+        <div class="row"><span class="k">目标检测</span><span class="v" id="sDet">--</span></div>
+        <div class="row"><span class="k">单帧大小</span><span class="v" id="sSize">--</span></div>
+        <div class="row"><span class="k">分辨率</span><span class="v" id="sRes">--</span></div>
+      </div>
+    </div>
+    <div class="card storage-card">
+      <div class="card-title"><h2>录像存储</h2><span class="v" id="sRec">--</span></div>
+      <div class="meter"><i id="recBar"></i></div>
+      <div class="meter-label">2 GB 规划 · 数据上限 1 GB（一半）· 环形覆盖</div>
+      <div class="rows compact">
+        <div class="row"><span class="k">网关页面</span><span class="v" id="gwPage">--</span></div>
+        <div class="row"><span class="k">设备地址</span><span class="v" id="gwDev">--</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 下：全宽横向录像回放 -->
+  <section class="card playback" id="recCard">
+    <div class="pb-head">
+      <div class="pb-title">
+        <h2>录像回放</h2>
+        <span class="pb-chip" id="sRecLast">--</span>
+      </div>
+      <div class="pb-actions">
+        <label class="chk-all"><input type="checkbox" id="chkAll"> 全选</label>
+        <button class="btn sm danger" id="btnDelSel">清除选中</button>
+        <button class="btn sm danger" id="btnDelAll">全部清除</button>
+        <span class="pb-sw-label">回放开关</span>
+        <label class="switch" title="回放开关：关闭后仍继续录像，只禁用回放">
+          <input type="checkbox" id="pbSwitch" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="seg-strip" id="segList"><div class="seg-empty">暂无录像</div></div>
+    <div class="rec-note" id="recNote"></div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
