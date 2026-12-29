@@ -88,11 +88,11 @@ ESP32-Camera-Gateway/
 
 | 项目 | 说明 |
 |---|---|
-| 主控板 | ESP32-S3 N16R8（16MB Flash + 8MB PSRAM），带 CH340 串口芯片 |
+| 主控板 | ESP32-S3 N16R8（16MB Flash + 8MB PSRAM） |
 | 摄像头 | USB UVC 摄像头（实测 SCF-20U，640×480 MJPEG） |
 | USB 信号线 | 摄像头 DM → **GPIO19**，DP → **GPIO20** |
-| 摄像头供电 | **外部稳定 5V 电源**（本板 5V 排针实测仅 0.5V，带不动摄像头）；外部 GND 必须与 ESP32 板子 **GND 共地** |
-| 开发板供电/日志 | 电脑 USB 供电 + CH340 串口（波特率 **2000000**） |
+| 摄像头供电 | 外部稳定 5V 电源 |
+| 开发板供电 | 独立电源供电（如 5V USB 充电头）；运行时数据全部走 WiFi，无需连接电脑 |
 | 网络 | ESP32 与安卓手机连同一个 **2.4GHz** WiFi（推荐手机热点，须开 2.4GHz 而非 5GHz） |
 | 服务器手机 | 任意性能尚可的安卓手机，安装 Termux + Termux:Boot（无需 root） |
 
@@ -112,7 +112,7 @@ ESP32-Camera-Gateway/
    idf.py -p COMx flash
    ```
 
-3. 打开串口日志（2Mbps），记下打印出的 `sta ip`（例如 `192.168.1.50`）。
+3. 查看 ESP32 获取到的局域网 IP（可在路由器/热点连接设备列表中查看；开发调试时也可接 USB 串口看日志，波特率 2Mbps）。正常运行后拔掉 USB 线，数据全部走 WiFi。
 
 ### 2. 部署手机网关（安卓 Termux）
 
