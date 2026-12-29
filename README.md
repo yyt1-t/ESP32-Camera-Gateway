@@ -90,9 +90,8 @@ ESP32-Camera-Gateway/
 |---|---|
 | 主控板 | ESP32-S3 N16R8（16MB Flash + 8MB PSRAM） |
 | 摄像头 | USB UVC 摄像头（实测 SCF-20U，640×480 MJPEG） |
-| USB 信号线 | 摄像头 DM → **GPIO19**，DP → **GPIO20** |
-| 摄像头供电 | 外部稳定 5V 电源 |
-| 开发板供电 | 独立电源供电（如 5V USB 充电头）；运行时数据全部走 WiFi，无需连接电脑 |
+| 摄像头供电 | 外部稳定 5V 电源（Type-C 接口） |
+| 日志 | 运行时数据全部走 WiFi，传到手机 |
 | 网络 | ESP32 与安卓手机连同一个 **2.4GHz** WiFi（推荐手机热点，须开 2.4GHz 而非 5GHz） |
 | 服务器手机 | 任意性能尚可的安卓手机，安装 Termux + Termux:Boot（无需 root） |
 
