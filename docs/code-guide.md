@@ -36,7 +36,6 @@
 - `frame_cb(frame, user_ctx)`：UVC 每帧回调。检查 `0xFF 0xD8`（SOI）和 `0xFF 0xD9`（EOI）；不完整帧直接丢弃；有效帧长截到最后一个 EOI；按 `s_throttle_div` 抽帧；调 `web_stream_publish()` 发布，更新帧龄 `s_last_frame_tick`。
 - `camera_task(arg)`：管理状态循环。设备接入后依次尝试 `s_formats`（640×480 / 480×320 / 320×240，fps=0 用默认）打开流并启动；流运行中每 200ms 检查帧龄，超过 `BSP_CAM_STALL_MS`（10s）关流重开，2 分钟内达 4 次则整机重启。
 - `driver_event_cb(event, user_ctx)` / `stream_event_cb(event, user_ctx)`：处理摄像头接入/断开与流事件，维护 `s_device_present`、`s_stream_active` 等标志。
-- `probe_uvc_controls(hdl)`：启动时探测摄像头支持哪些 UVC 控制项，若有工频控制（Processing Unit selector `0x05`）则设为 50Hz（本机模组默认已是 50Hz，仅作通用兼容）。
 - `uvc_camera_set_throttle(divisor)`：设置抽帧倍数（由 `power_mgr` 调用）。
 - `uvc_camera_frame_age_ms()`：返回距上次帧回调的毫秒数（供 `/health` 输出给网关看门狗使用）。
 
@@ -158,4 +157,5 @@
 2. **删除固件中的空占位目录** `component/BSP/LED/`（0 字节的 `LED.c`/`LED.h`）。
 3. **清理历史遗留的死代码与过时注释**：早期串口 `uart_link` 模块和内嵌旧网页 `s_index_html` 此前已删除；本次进一步清理了 `main.c`、`uvc_camera.c`、根 `CMakeLists.txt` 里仍提及“串口画面链路”“LED 目录未创建”“轮休停流”的旧注释。
 4. **消除硬编码耦合**：前端页面不再写死设备 IP（改由 `/status` 的 `esp32_host` 字段返回网关实际拉流地址）；`ctl.sh` 统一交给 `config.py` 读取环境变量（`ESP32_URL` / `CAM_PORT`），去掉脚本里重复的 IP 常量；导出副本中的真实 WiFi 密码替换为 `YOUR_WIFI_SSID` / `YOUR_WIFI_PASSWORD`。
-5. **排除不入库的产物**：`build/`、`managed_components/`、`__pycache__`、运行日志、`cam.pid`、`server/storage/` 录像文件、`*.onnx` 模型权重均不进入仓库（见 `.gitignore`）。
+5. **删除调试期遗留的无用代码**：移除固件开流时的 `probe_uvc_controls` 工频实验函数（模组默认即 50Hz，实测对条纹无效）、前端未再调用的 `fmtSec` 工具函数、`detector.py` 中多余的 `import config`。
+6. **排除不入库的产物**：`build/`、`managed_components/`、`__pycache__`、运行日志、`cam.pid`、`server/storage/` 录像文件、`*.onnx` 模型权重均不进入仓库（见 `.gitignore`）。

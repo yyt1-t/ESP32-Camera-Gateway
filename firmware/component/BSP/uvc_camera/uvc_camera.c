@@ -286,73 +286,6 @@ static void stats_task(void *arg)
     }
 }
 
-static bool s_ctrl_probed; /* UVC 控制探测是否已执行（每次上电只做一次） */
-
-/**
- * @brief 探测 UVC 控制项并把处理单元工频设为 50Hz（抑制室内灯光频闪条纹）
- * @param hdl 已打开的 UVC 流句柄
- */
-static void probe_uvc_controls(uvc_host_stream_hdl_t hdl)
-{
-    uint8_t cam_id = 0;
-    if (uvc_host_stream_find_terminal(hdl, UVC_HOST_ITT_CAMERA, &cam_id) != ESP_OK)
-    {
-        cam_id = 0;
-    }
-    ESP_LOGI(TAG, "UVC 控制探测: 摄像机终端 ID=%u", (unsigned)cam_id);
-
-    uint8_t pu_id = 0;
-    for (uint8_t uid = 1; uid <= 12; uid++)
-    {
-        uint32_t mask = 0;
-        bool any = false;
-        for (uint8_t bit = 0; bit < 24; bit++)
-        {
-            bool sup = false;
-            if (uvc_host_stream_unit_supports_control(hdl, uid, bit, &sup) != ESP_OK)
-            {
-                break; /* 该单元不存在 */
-            }
-            if (sup)
-            {
-                mask |= (1UL << bit);
-                any = true;
-            }
-        }
-        if (!any)
-        {
-            continue;
-        }
-        ESP_LOGI(TAG, "  单元 %u 控件位: 0x%06" PRIX32, (unsigned)uid, mask);
-        if (uid != cam_id && pu_id == 0 && (mask & (1UL << 4)))
-        {
-            pu_id = uid; /* 处理单元 D4 = Power Line Frequency */
-        }
-    }
-
-    if (pu_id == 0)
-    {
-        ESP_LOGW(TAG, "未找到带工频位(D4)的处理单元，无法用 UVC 控件消除灯光频闪条纹");
-        return;
-    }
-    uint8_t cur = 0xFF;
-    if (uvc_host_stream_unit_ctrl(hdl, pu_id, 0x05, UVC_HOST_REQ_GET_CUR, &cur, 1) == ESP_OK) // 读工频控制当前值 | 处理单元 pu_id | → 0关 1=50Hz 2=60Hz
-    {
-        ESP_LOGI(TAG, "处理单元 %u 工频当前值=%u", (unsigned)pu_id, (unsigned)cur);
-    }
-    uint8_t want = 1; /* 50Hz */
-    esp_err_t e = uvc_host_stream_unit_ctrl(hdl, pu_id, 0x05, UVC_HOST_REQ_SET_CUR, &want, 1); // 写入工频 50Hz | selector=0x05 | → 曝光对齐 10ms 倍频
-    uint8_t back = 0xFF;
-    if (e == ESP_OK && uvc_host_stream_unit_ctrl(hdl, pu_id, 0x05, UVC_HOST_REQ_GET_CUR, &back, 1) == ESP_OK)
-    {
-        ESP_LOGI(TAG, "工频设置 50Hz %s: 回读=%u", back == 1 ? "成功" : "未生效", (unsigned)back);
-    }
-    else
-    {
-        ESP_LOGW(TAG, "工频设置 50Hz 失败: %s", esp_err_to_name(e));
-    }
-}
-
 /**
  * @brief 摄像头管理任务：等待接入→打印格式→按候选格式开流→断连后重新等待
  * @param arg 未使用
@@ -378,7 +311,7 @@ static void camera_task(void *arg)
         }
 
         bool started = false;
-        uvc_host_stream_hdl_t hdl = NULL; /* 当前打开的流句柄（休息停流/恢复用） */
+        uvc_host_stream_hdl_t hdl = NULL; /* 当前打开的流句柄 */
         for (size_t i = 0; i < sizeof(s_formats) / sizeof(s_formats[0]); i++)
         {
             const format_choice_t *f = &s_formats[i];
@@ -445,11 +378,6 @@ static void camera_task(void *arg)
                 continue;
             }
             ESP_LOGI(TAG, "视频流已启动: %s（网页 /stream 开始出帧）", f->name);
-            if (!s_ctrl_probed)
-            {
-                s_ctrl_probed = true;
-                probe_uvc_controls(hdl); // 探测控制项并设 50Hz 工频 | 句柄=hdl | → 日志给出支持位与回读
-            }
             started = true;
             break;
         }
