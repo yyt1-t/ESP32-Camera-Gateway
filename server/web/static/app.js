@@ -129,7 +129,36 @@ $('btnFull').onclick = toggleFullscreen;   // 进入/退出全屏 | 画面容器
 $('btnShot').onclick = snapshot;           // 下载当前帧 JPG | 画面有效时 | → 触发浏览器下载
 $('btnClean').onclick = () => toggleClean(); // 切换清屏模式 | 隐藏/显示叠加信息 | → 状态写入 localStorage
 $('btnReload').onclick = () => { clearTimeout(retryTimer); connect(); }; // 手动重连流 | 重置定时器 | → 重新请求 /stream
+
+/* 设备日志弹窗：通过网关代理走 WiFi 拉取 ESP32 /logs，弹窗开着时每 2 秒自动刷新 */
+let logTimer = null;
+async function loadDeviceLogs() {
+  try {
+    const r = await fetch('/api/logs', { cache: 'no-store' });
+    const text = await r.text();
+    const box = $('logText');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;  // 判断原本是否停在底部 | — | → 决定是否跟随滚到底
+    box.textContent = text || '（设备暂无日志）';
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    $('logText').textContent = '网关暂时不可达，稍后自动重试…';
+  }
+}
+function toggleLogModal(open) {
+  $('logModal').classList.toggle('hide', !open);
+  clearInterval(logTimer); logTimer = null;
+  if (open) {
+    loadDeviceLogs();
+    logTimer = setInterval(loadDeviceLogs, 2000);
+  }
+}
+$('btnLogs').onclick = () => toggleLogModal(true);
+$('btnLogClose').onclick = () => toggleLogModal(false);
+$('btnLogRefresh').onclick = loadDeviceLogs;
+$('logModal').onclick = e => { if (e.target === $('logModal')) toggleLogModal(false); };
+
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('logModal').classList.contains('hide')) { toggleLogModal(false); return; } // ESC 关闭日志弹窗
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === 'f') toggleFullscreen();   // 快捷键 F：全屏
   if (e.key === 's') snapshot();           // 快捷键 S：截图

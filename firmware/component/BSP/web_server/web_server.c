@@ -12,6 +12,7 @@
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "log_ring.h"
 #include "power_mgr.h"
 #include "uvc_camera.h"
 #include "web_stream.h"
@@ -107,6 +108,27 @@ static esp_err_t health_handler(httpd_req_t *req)
 }
 
 /**
+ * @brief /logs 处理器：通过 WiFi 返回设备最近日志文本（供手机网关/网页远程查看，无需接串口）
+ * @param req HTTP 请求
+ * @returns httpd_resp_send 的返回值
+ */
+static esp_err_t logs_handler(httpd_req_t *req)
+{
+    const size_t cap = log_ring_max_bytes();
+    char *buf = (char *)malloc(cap + 1); // 在堆上分配日志输出缓冲 | 约11KB | → 不占 httpd 栈空间
+    if (buf == NULL)
+    {
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "no memory");
+    }
+    const size_t n = log_ring_copy(buf, cap); // 复制环形日志文本 | 容量 cap | → 写入字节数
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    const esp_err_t err = httpd_resp_send(req, buf, (ssize_t)n); // 发送日志纯文本 | 长度 n | → 手机端直接显示
+    free(buf);
+    return err;
+}
+
+/**
  * @brief 延迟复位任务：先让 /power?reboot=1 的响应回到网关，再重启整机
  * @param arg 未使用
  */
@@ -197,6 +219,12 @@ esp_err_t web_server_start(void)
         .handler = power_handler,
         .user_ctx = NULL,
     };
+    const httpd_uri_t logs_uri = {
+        .uri = "/logs",
+        .method = HTTP_GET,
+        .handler = logs_handler,
+        .user_ctx = NULL,
+    };
 
     err = httpd_register_uri_handler(server, &stream_uri); // 注册 MJPEG 路由 | GET /stream | → 浏览器拉流
     if (err == ESP_OK)
@@ -207,10 +235,14 @@ esp_err_t web_server_start(void)
     {
         err = httpd_register_uri_handler(server, &power_uri); // 注册控制路由 | GET /power | → 切换全速/节能、远程重启
     }
+    if (err == ESP_OK)
+    {
+        err = httpd_register_uri_handler(server, &logs_uri); // 注册日志路由 | GET /logs | → WiFi 远程读设备日志
+    }
     if (err != ESP_OK)
     {
         return err;
     }
-    ESP_LOGI(TAG, "网页服务已启动: GET /stream MJPEG 流, GET /health 状态, GET /power 控制（端口 %d）", BSP_HTTP_PORT);
+    ESP_LOGI(TAG, "网页服务已启动: GET /stream MJPEG 流, GET /health 状态, GET /power 控制, GET /logs 日志（端口 %d）", BSP_HTTP_PORT);
     return ESP_OK;
 }

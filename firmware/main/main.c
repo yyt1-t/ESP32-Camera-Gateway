@@ -3,22 +3,24 @@
  *
  * 硬件：ESP32-S3 兼容板（N16R8，16MB Flash + 8MB PSRAM）
  * 接线：摄像头 5V/GND ← 外部 5V（GND 与板子共地）；DM→GPIO19，DP→GPIO20
- * 输出：UART0（CH340）2Mbps 仅输出日志；WiFi 网页由手机网关转发
- *       板子 HTTP：/stream MJPEG 流、/health 状态、/power 全速/节能切换与远程复位
+ * 输出：WiFi（视频流与设备日志均走 WiFi，USB 串口日志仅作烧录调试备用）
+ *       板子 HTTP：/stream MJPEG 流、/health 状态、/power 调速与复位、/logs 设备日志
  *
  * 模块分层（component/BSP）：
  *   usb_probe     上电总线电平自检
+ *   log_ring      日志环形缓冲（挂钩 ESP_LOG 存内存，/logs 远程读取）
  *   usb_host_port USB Host 基础库安装与事件任务
  *   uvc_camera    UVC 类驱动、摄像头管理、帧统计、卡死看护
  *   web_stream    网页共享帧池（PSRAM 多槽 + 引用计数）
  *   wifi_link     WiFi：STA 连路由器或自建热点
- *   web_server    HTTP 服务：/stream、/health、/power
+ *   web_server    HTTP 服务：/stream、/health、/power、/logs
  *   power_mgr     功耗/健康管理：低速节能、过温保护、WiFi/任务看门狗
  */
 
 #include "bsp_board.h"
 #include "esp_err.h"
 #include "esp_log.h"
+#include "log_ring.h"
 #include "power_mgr.h"
 #include "usb_host_port.h"
 #include "usb_probe.h"
@@ -35,6 +37,8 @@ void app_main(void)
 {
     ESP_LOGI(BSP_LOG_TAG, "====== ESP32-S3 USB 摄像头 + WiFi 推流固件 ======");
     ESP_LOGI(BSP_LOG_TAG, "接线: 外部5V→模组5V/GND(与板子GND共地), DM→GPIO19, DP→GPIO20; 日志经 UART0(CH340) 2000000 输出");
+
+    log_ring_install(); // 安装内存日志环形缓冲 | PSRAM 约11KB | → 设备日志可通过 /logs 走 WiFi 远程读取
 
     usb_probe_log_line_levels(); // 上电总线电平自检 | GPIO19/20 内部下拉采样 | → 日志直接给出接线结论
 

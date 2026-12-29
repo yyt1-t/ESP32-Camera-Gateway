@@ -22,6 +22,7 @@
 | `component/BSP/web_stream/web_stream.c` | PSRAM 多帧槽 + 引用计数 + 序号通知，解决“一个生产者多个消费者”且不积压延迟 |
 | `component/BSP/wifi_link/wifi_link.c` | WiFi STA/AP 初始化、事件回调、等待拿 IP 信号量、关闭省电（`WIFI_PS_NONE`）、8dBm 发射功率、WPA3 SAE 兼容 |
 | `component/BSP/web_server/web_server.c` | `esp_http_server` 服务：异步流响应 `/stream`、心跳 `/health`、调速与重启 `/power` |
+| `component/BSP/log_ring/log_ring.c` | `esp_log_set_vprintf` 钩子把日志同时写入 PSRAM 60 行环形缓冲，供 `/logs` 通过 WiFi 读取（串口输出仍保留） |
 | `component/BSP/power_mgr/power_mgr.c` | 芯片温度传感器采样、WiFi RSSI/连接状态采样、节能与过温仲裁、TWDT 喂狗、WiFi 断联重启 |
 
 ### 1.2 关键函数索引
@@ -52,7 +53,7 @@
 - `stream_task(arg)`：循环等待新帧 → 写 `--frame` 头 + JPEG 数据分片 → `web_stream_release`；写失败（客户端断开）时退出并释放请求上下文。
 - `health_handler(req)`：拼装并返回状态 JSON（运行模式、目标帧率、运行时长、温度、WiFi 状态、RSSI、帧龄）。
 - `power_handler(req)`：解析查询参数：`mode=full|eco` 调 `power_mgr_set_eco()`；`reboot=1` 创建一次性小任务延迟 500ms 后 `esp_restart()`。
-- `web_server_start()`：启动 httpd，注册 3 个 URI handler。
+- `web_server_start()`：启动 httpd，注册 `/stream`、`/health`、`/power`、`/logs` 四个 URI handler。
 
 **`power_mgr/power_mgr.c`**
 

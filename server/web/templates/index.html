@@ -56,6 +56,9 @@
       <button class="btn" id="btnReload">
         <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>重新连接
       </button>
+      <button class="btn" id="btnLogs" title="通过 WiFi 查看 ESP32 设备日志">
+        <svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>日志
+      </button>
       <span class="hint">F 全屏 · S 截图 · C 清屏</span>
     </div>
   </section>
@@ -110,6 +113,18 @@
     <div class="rec-note" id="recNote"></div>
   </section>
 </main>
+
+<div class="modal-backdrop hide" id="logModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-title">设备日志（WiFi 实时读取）</span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="btnLogRefresh">刷新</button>
+      <button class="btn sm" id="btnLogClose">关闭</button>
+    </div>
+    <pre class="log-box" id="logText">加载中…</pre>
+  </div>
+</div>
 
 <script src="/static/app.js"></script>
 </body>

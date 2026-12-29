@@ -1,4 +1,6 @@
+import http.client
 import time
+import urllib.parse
 
 from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request, send_file
 
@@ -148,3 +150,21 @@ def detections():
     if det is None:
         return jsonify({"enabled": False, "ts": 0, "latency_ms": 0, "items": []})
     return jsonify(det.result())
+
+
+@bp.get("/api/logs")
+def device_logs():
+    """代理获取 ESP32 的 /logs 文本日志，供网页通过 WiFi 远程查看设备日志（无需 USB 串口）"""
+    base = current_app.config["esp32_base"]
+    parts = urllib.parse.urlsplit(base)
+    try:
+        conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=3)  # 短连接请求设备日志 | 主机:端口 | → 3秒超时快速返回
+        conn.request("GET", "/logs")  # 拉取设备内存日志 | GET /logs | → 纯文本
+        resp = conn.getresponse()
+        body = resp.read(20000).decode("utf-8", errors="replace")  # 读取文本日志 | 上限20KB | → UTF-8 字符串
+        conn.close()
+        out = Response(body, mimetype="text/plain; charset=utf-8")  # 原样转发日志文本 | 编码 utf-8 | → 页面 <pre> 展示
+        out.headers["Cache-Control"] = "no-store"
+        return out
+    except Exception as exc:
+        return Response(f"设备日志拉取失败（设备离线或网络波动）：{exc}\n", mimetype="text/plain; charset=utf-8")

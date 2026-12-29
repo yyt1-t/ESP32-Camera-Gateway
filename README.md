@@ -40,6 +40,7 @@ flowchart LR
 ## 功能特性
 
 - **UVC USB 摄像头采集**：通过 `espressif/usb_host_uvc` 驱动 USB 摄像头（实测 SCF-20U，VID `0x349C` / PID `0x3307`），自动尝试候选分辨率；帧回调校验 `FF D8 ... FF D9` 并剔除模组尾部补零，丢弃残缺帧避免网页闪烁。
+- **设备日志走 WiFi**：`log_ring` 内存环形缓冲保存最近 60 行日志并通过 `/logs` 提供纯文本接口，网页「日志」按钮弹窗实时查看，运行时不接 USB 也能看日志。
 - **网页监控台（电脑/手机自适应）**：浅色蓝白主题、视频与状态对齐布局、全屏 / 截图 / 清屏（一键隐藏所有画面叠加信息）/ 断线重连；检测框与标签**中文显示**（80 类中文映射）。
 - **H.264 录像与横向回放条**：手机端 `ffmpeg`（`libx264`）编码为 60 秒一段的 `.mp4`，支持拖动进度条、按原始节奏回放、每段缩略图预览。
 - **录像管理**：回放开关（关闭回放仍可录像和删除录像）、按段勾选删除、全部清除；2GB 空间规划 / 1GB 数据上限环形覆盖（超过自动删最旧段）。
@@ -69,7 +70,8 @@ ESP32-Camera-Gateway/
 │       ├── web_stream/          # PSRAM 共享帧槽池
 │       ├── wifi_link/           # WiFi STA / AP 连接
 │       ├── web_server/          # HTTP /stream /health /power
-│       └── power_mgr/           # 变频节能、过温保护、看门狗喂狗
+│       ├── power_mgr/           # 变频节能、过温保护、看门狗喂狗
+│       └── log_ring/            # 日志环形缓冲（内存留存最近 60 行，/logs 输出）
 ├── server/                      # 手机端 Python Flask 网关（在 Termux 运行）
 │   ├── app.py                   # 入口：装配各后台线程 + Flask 服务
 │   ├── config.py                # 端口、设备地址、运动阈值、录像配额、YOLO 参数
@@ -161,6 +163,7 @@ ESP32_URL="http://<上一步的ESP32_IP>/stream" sh ctl.sh start
 | `/health` | GET | 设备状态 JSON：`state`、`target_fps`、`temp_c`、`rssi`、`uptime_s`、`frame_age_ms` 等 |
 | `/power?mode=full\|eco` | GET | 手动切换全速 / 节能抽帧（调试接口） |
 | `/power?reboot=1` | GET | 延迟 500ms 复位重启设备（供网关卡死自愈调用） |
+| `/logs` | GET | 设备最近日志纯文本（内存环形缓冲，经 WiFi 读取，无需 USB 串口） |
 
 **手机网关（端口 8080）**
 
@@ -176,6 +179,7 @@ ESP32_URL="http://<上一步的ESP32_IP>/stream" sh ctl.sh start
 | `/thumb/<段名>` | GET | 录像段缩略图 JPG（无缓存时自动用 ffmpeg 抽帧生成） |
 | `/playback?name=...` / `/playback/<name>` | GET | 回放页 / H.264 MP4 文件（支持 HTTP Range 拖动） |
 | `/power?mode=full\|eco` | GET | 调试：手动下发调速指令给 ESP32 |
+| `/api/logs` | GET | 代理转发设备 `/logs` 日志，页面「日志」按钮弹窗实时查看 |
 
 ## 文档
 

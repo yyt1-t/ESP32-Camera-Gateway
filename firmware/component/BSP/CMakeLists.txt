@@ -5,7 +5,8 @@ set(src_dirs
             web_stream
             wifi_link
             web_server
-            power_mgr)
+            power_mgr
+            log_ring)
 
 set(include_dirs
             board
@@ -15,7 +16,8 @@ set(include_dirs
             web_stream
             wifi_link
             web_server
-            power_mgr)
+            power_mgr
+            log_ring)
 
 set(requires
             driver

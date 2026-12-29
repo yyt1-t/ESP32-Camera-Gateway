@@ -239,6 +239,26 @@ body.clean #overlay { display: none; }
 .seg-time { font-size: 12px; font-variant-numeric: tabular-nums; color: #1e293b; font-weight: 600; white-space: nowrap; }
 .seg-size { font-size: 11px; color: #8494ab; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rec-note { margin-top: 4px; font-size: 12px; color: #b45309; }
+
+/* 设备日志弹窗 */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+  background: rgba(15, 23, 42, .42); backdrop-filter: blur(3px); padding: 16px;
+}
+.modal-backdrop.hide { display: none; }
+.modal-card {
+  width: min(860px, 100%); max-height: 82vh; display: flex; flex-direction: column;
+  background: #ffffff; border-radius: 16px; border: 1px solid var(--line);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .25); padding: 14px 16px 16px;
+}
+.modal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.modal-head .spacer { flex: 1; }
+.modal-title { font-size: 14px; font-weight: 700; color: #1e293b; }
+.log-box {
+  margin: 0; background: #0f172a; color: #d5e0f0; border-radius: 10px; padding: 14px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.55;
+  overflow: auto; min-height: 280px; max-height: 66vh; white-space: pre-wrap; word-break: break-all;
+}
 #recCard.pb-off .seg-thumb, #recCard.pb-off .seg-play { pointer-events: none; }
 #recCard.pb-off .seg-thumb img { filter: grayscale(.75) brightness(.92); opacity: .55; }
 #recCard.pb-off .seg-item { cursor: default; }
